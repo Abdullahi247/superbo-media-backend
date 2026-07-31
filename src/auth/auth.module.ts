@@ -17,7 +17,7 @@ import { JwtStrategy } from './jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET', 'marquee-dev-secret'),
+        secret: config.get<string>('JWT_SECRET', 'Superbo-dev-secret'),
         signOptions: { expiresIn: '7d' },
       }),
     }),

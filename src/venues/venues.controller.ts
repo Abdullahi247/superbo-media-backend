@@ -1,21 +1,32 @@
-import { Controller, Get } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Venue } from './venue.entity';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { VenuesService } from './venues.service';
+import { CreateVenueDto } from './dto/create-venue.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../common/roles.decorator';
+import { AuthUser, CurrentUser } from '../common/decorators';
+import { UserRole } from '../common/enums';
 
 @Controller('venues')
 export class VenuesController {
-  constructor(
-    @InjectRepository(Venue) private readonly venues: Repository<Venue>,
-  ) {}
+  constructor(private readonly venues: VenuesService) {}
 
   @Get()
-  async findAll() {
-    const list = await this.venues.find({ order: { name: 'ASC' } });
-    return list.map((v) => ({
-      id: v.id,
-      name: v.name,
-      location: v.location,
-    }));
+  findAll() {
+    return this.venues.findAll();
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.VENUE_MANAGER)
+  @Get('mine')
+  findMine(@CurrentUser() user: AuthUser) {
+    return this.venues.findMine(user);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.VENUE_MANAGER)
+  @Post()
+  create(@Body() dto: CreateVenueDto, @CurrentUser() user: AuthUser) {
+    return this.venues.create(dto, user);
   }
 }

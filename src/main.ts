@@ -31,7 +31,7 @@ async function bootstrap() {
 
   const port = Number(process.env.PORT) || 3001;
   await app.listen(port);
-  console.log(`Marquee API listening on http://localhost:${port}/api`);
+  console.log(`Superbo API listening on http://localhost:${port}/api`);
 }
 
 bootstrap();

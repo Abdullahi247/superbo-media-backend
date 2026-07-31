@@ -1,11 +1,14 @@
 import {
   IsEmail,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
+  Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { UserRole } from '../../common/enums';
 
 export class SignupDto {
@@ -33,6 +36,12 @@ export class SignupDto {
   @IsOptional()
   @IsString()
   venueLocation?: string;
+
+  @ValidateIf((o: SignupDto) => o.role === UserRole.VENUE_MANAGER)
+  @Type(() => Number)
+  @IsInt({ message: 'Venue capacity must be a whole number' })
+  @Min(1, { message: 'Venue capacity must be at least 1' })
+  venueCapacity: number;
 }
 
 export class LoginDto {

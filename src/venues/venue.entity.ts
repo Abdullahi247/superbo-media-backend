@@ -21,6 +21,10 @@ export class Venue {
   @Column({ type: 'text', nullable: true })
   location: string | null;
 
+  /** Max headcount the room can hold — shown when customers pitch an event. */
+  @Column({ type: 'integer', default: 100 })
+  capacity: number;
+
   @Column()
   managerId: string;
 

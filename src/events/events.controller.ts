@@ -30,8 +30,15 @@ export class EventsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.VENUE_MANAGER)
   @Get('queue')
-  queue(@CurrentUser() user: AuthUser) {
-    return this.events.queue(user);
+  queue(
+    @CurrentUser() user: AuthUser,
+    @Query('status') status?: string,
+  ) {
+    const parsed =
+      status === EventStatus.REJECTED
+        ? EventStatus.REJECTED
+        : EventStatus.PENDING;
+    return this.events.queue(user, parsed);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

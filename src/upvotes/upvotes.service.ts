@@ -1,6 +1,6 @@
 import {
+  BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,7 +9,8 @@ import { Repository } from 'typeorm';
 import { Upvote } from './upvote.entity';
 import { EventSuggestion } from '../events/event.entity';
 import { AuthUser } from '../common/decorators';
-import { UserRole } from '../common/enums';
+import { EventStatus, UserRole } from '../common/enums';
+import { assertRole } from '../common/assert-role';
 
 @Injectable()
 export class UpvotesService {
@@ -20,13 +21,17 @@ export class UpvotesService {
   ) {}
 
   async upvote(eventId: string, user: AuthUser) {
-    if (user.role !== UserRole.CUSTOMER) {
-      throw new ForbiddenException('Only customers can upvote');
-    }
+    assertRole(user, UserRole.CUSTOMER);
 
     const event = await this.events.findOne({ where: { id: eventId } });
     if (!event) {
       throw new NotFoundException('Event not found');
+    }
+
+    if (event.status === EventStatus.REJECTED) {
+      throw new BadRequestException(
+        'You can not upvote an already rejected venue',
+      );
     }
 
     const existing = await this.upvotes.findOne({
@@ -36,18 +41,14 @@ export class UpvotesService {
       throw new ConflictException('You have already upvoted this event');
     }
 
-    await this.upvotes.save(
-      this.upvotes.create({ eventId, userId: user.id }),
-    );
+    await this.upvotes.save(this.upvotes.create({ eventId, userId: user.id }));
 
     const upvoteCount = await this.upvotes.count({ where: { eventId } });
     return { eventId, upvoteCount, hasVoted: true };
   }
 
   async remove(eventId: string, user: AuthUser) {
-    if (user.role !== UserRole.CUSTOMER) {
-      throw new ForbiddenException('Only customers can manage votes');
-    }
+    assertRole(user, UserRole.CUSTOMER);
 
     const existing = await this.upvotes.findOne({
       where: { eventId, userId: user.id },

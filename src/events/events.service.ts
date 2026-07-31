@@ -12,6 +12,7 @@ import { Upvote } from '../upvotes/upvote.entity';
 import { CreateEventDto } from './dto/create-event.dto';
 import { EventStatus, UserRole } from '../common/enums';
 import { AuthUser } from '../common/decorators';
+import { assertRole } from '../common/assert-role';
 
 export interface EventFilters {
   status?: EventStatus;
@@ -32,9 +33,7 @@ export class EventsService {
    * immediately (status = PENDING). No separate "submit" step.
    */
   async create(dto: CreateEventDto, user: AuthUser) {
-    if (user.role !== UserRole.CUSTOMER) {
-      throw new ForbiddenException('Only customers can suggest events');
-    }
+    assertRole(user, UserRole.CUSTOMER);
 
     const venue = await this.venues.findOne({ where: { id: dto.venueId } });
     if (!venue) {
@@ -111,17 +110,33 @@ export class EventsService {
     return { suggestions, inQueue, approved, upvotes: upvoteTotal };
   }
 
-  async queue(manager: AuthUser) {
-    if (manager.role !== UserRole.VENUE_MANAGER) {
-      throw new ForbiddenException('Only venue managers can view the queue');
-    }
+  async queue(
+    manager: AuthUser,
+    status: EventStatus.PENDING | EventStatus.REJECTED = EventStatus.PENDING,
+  ) {
+    assertRole(manager, UserRole.VENUE_MANAGER);
 
     const venues = await this.venues.find({ where: { managerId: manager.id } });
     if (venues.length === 0) {
-      return { venues: [], items: [] };
+      return {
+        venues: [],
+        items: [],
+        counts: { pending: 0, rejected: 0 },
+      };
     }
 
     const venueIds = venues.map((v) => v.id);
+
+    const pendingCount = await this.events
+      .createQueryBuilder('event')
+      .where('event.venueId IN (:...venueIds)', { venueIds })
+      .andWhere('event.status = :status', { status: EventStatus.PENDING })
+      .getCount();
+    const rejectedCount = await this.events
+      .createQueryBuilder('event')
+      .where('event.venueId IN (:...venueIds)', { venueIds })
+      .andWhere('event.status = :status', { status: EventStatus.REJECTED })
+      .getCount();
 
     const qb = this.events
       .createQueryBuilder('event')
@@ -130,12 +145,15 @@ export class EventsService {
       .leftJoin('event.upvotes', 'upvote')
       .addSelect('COUNT(upvote.id)', 'upvoteCount')
       .where('event.venueId IN (:...venueIds)', { venueIds })
-      .andWhere('event.status = :status', { status: EventStatus.PENDING })
+      .andWhere('event.status = :status', { status })
       .groupBy('event.id')
       .addGroupBy('author.id')
       .addGroupBy('venue.id')
       .orderBy('upvoteCount', 'DESC')
-      .addOrderBy('event.createdAt', 'ASC');
+      .addOrderBy(
+        'event.createdAt',
+        status === EventStatus.PENDING ? 'ASC' : 'DESC',
+      );
 
     const { entities, raw } = await qb.getRawAndEntities();
 
@@ -144,10 +162,12 @@ export class EventsService {
         id: v.id,
         name: v.name,
         location: v.location,
+        capacity: v.capacity,
       })),
       items: entities.map((event, i) =>
         this.serialize(event, Number(raw[i].upvoteCount ?? 0), false),
       ),
+      counts: { pending: pendingCount, rejected: rejectedCount },
     };
   }
 
@@ -156,9 +176,7 @@ export class EventsService {
     status: EventStatus.APPROVED | EventStatus.REJECTED,
     manager: AuthUser,
   ) {
-    if (manager.role !== UserRole.VENUE_MANAGER) {
-      throw new ForbiddenException('Only venue managers can approve or reject');
-    }
+    assertRole(manager, UserRole.VENUE_MANAGER);
 
     const event = await this.events.findOne({
       where: { id: eventId },
@@ -228,6 +246,7 @@ export class EventsService {
             id: event.venue.id,
             name: event.venue.name,
             location: event.venue.location,
+            capacity: event.venue.capacity,
           }
         : undefined,
     };

@@ -39,6 +39,7 @@ export class AuthService {
       const venue = this.venues.create({
         name: dto.venueName!.trim(),
         location: dto.venueLocation?.trim() || null,
+        capacity: dto.venueCapacity,
         managerId: user.id,
       });
       await this.venues.save(venue);
@@ -81,6 +82,7 @@ export class AuthService {
         id: v.id,
         name: v.name,
         location: v.location,
+        capacity: v.capacity,
       })),
     };
   }

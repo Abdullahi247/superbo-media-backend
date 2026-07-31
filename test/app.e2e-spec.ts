@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from './../src/app.module';
 
-describe('Marquee API (e2e)', () => {
+describe('Superbo API (e2e)', () => {
   let app: INestApplication;
 
   beforeEach(async () => {

@@ -16,6 +16,15 @@ export class SeedService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    // Backfill capacity for venues created before the column existed.
+    await this.venues
+      .createQueryBuilder()
+      .update(Venue)
+      .set({ capacity: 100 })
+      .where('capacity IS NULL OR capacity = 0')
+      .execute()
+      .catch(() => undefined);
+
     const count = await this.venues.count();
     if (count > 0) return;
 
@@ -25,7 +34,7 @@ export class SeedService implements OnModuleInit {
 
     const manager = await this.users.save(
       this.users.create({
-        email: 'manager@marquee.local',
+        email: 'manager@Superbo.local',
         passwordHash: hash,
         name: 'Alex Rivera',
         role: UserRole.VENUE_MANAGER,
@@ -34,7 +43,7 @@ export class SeedService implements OnModuleInit {
 
     const manager2 = await this.users.save(
       this.users.create({
-        email: 'manager2@marquee.local',
+        email: 'manager2@Superbo.local',
         passwordHash: hash,
         name: 'Sam Okonkwo',
         role: UserRole.VENUE_MANAGER,
@@ -43,7 +52,7 @@ export class SeedService implements OnModuleInit {
 
     await this.users.save(
       this.users.create({
-        email: 'customer@marquee.local',
+        email: 'customer@Superbo.local',
         passwordHash: hash,
         name: 'Jordan Lee',
         role: UserRole.CUSTOMER,
@@ -54,22 +63,25 @@ export class SeedService implements OnModuleInit {
       this.venues.create({
         name: 'The Velvet Room',
         location: 'Shoreditch',
+        capacity: 180,
         managerId: manager.id,
       }),
       this.venues.create({
         name: 'Basement 47',
         location: 'Dalston',
+        capacity: 120,
         managerId: manager.id,
       }),
       this.venues.create({
         name: 'Harbour Lights',
         location: 'Canary Wharf',
+        capacity: 250,
         managerId: manager2.id,
       }),
     ]);
 
     this.log.log(
-      'Seed ready — customer@marquee.local / manager@marquee.local (password123)',
+      'Seed ready — customer@Superbo.local / manager@Superbo.local (password123)',
     );
   }
 }
