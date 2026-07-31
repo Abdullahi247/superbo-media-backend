@@ -34,6 +34,12 @@ export class UpvotesService {
       );
     }
 
+    if (event.status === EventStatus.APPROVED) {
+      throw new BadRequestException(
+        'You can not upvote an already approved venue',
+      );
+    }
+
     const existing = await this.upvotes.findOne({
       where: { eventId, userId: user.id },
     });
@@ -49,6 +55,23 @@ export class UpvotesService {
 
   async remove(eventId: string, user: AuthUser) {
     assertRole(user, UserRole.CUSTOMER);
+
+    const event = await this.events.findOne({ where: { id: eventId } });
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+
+    if (event.status === EventStatus.REJECTED) {
+      throw new BadRequestException(
+        'You can not upvote an already rejected venue',
+      );
+    }
+
+    if (event.status === EventStatus.APPROVED) {
+      throw new BadRequestException(
+        'You can not upvote an already approved venue',
+      );
+    }
 
     const existing = await this.upvotes.findOne({
       where: { eventId, userId: user.id },

@@ -34,7 +34,7 @@ export class SeedService implements OnModuleInit {
 
     const manager = await this.users.save(
       this.users.create({
-        email: 'manager@Superbo.local',
+        email: 'manager@superbo.local',
         passwordHash: hash,
         name: 'Alex Rivera',
         role: UserRole.VENUE_MANAGER,
@@ -43,7 +43,7 @@ export class SeedService implements OnModuleInit {
 
     const manager2 = await this.users.save(
       this.users.create({
-        email: 'manager2@Superbo.local',
+        email: 'manager2@superbo.local',
         passwordHash: hash,
         name: 'Sam Okonkwo',
         role: UserRole.VENUE_MANAGER,
@@ -52,7 +52,7 @@ export class SeedService implements OnModuleInit {
 
     await this.users.save(
       this.users.create({
-        email: 'customer@Superbo.local',
+        email: 'customer@superbo.local',
         passwordHash: hash,
         name: 'Jordan Lee',
         role: UserRole.CUSTOMER,
@@ -81,7 +81,7 @@ export class SeedService implements OnModuleInit {
     ]);
 
     this.log.log(
-      'Seed ready — customer@Superbo.local / manager@Superbo.local (password123)',
+      'Seed ready — customer@superbo.local / manager@superbo.local (password123)',
     );
   }
 }

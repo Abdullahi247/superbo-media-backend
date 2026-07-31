@@ -17,7 +17,9 @@ import { Upvote } from './upvotes/upvote.entity';
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRoot({
       type: 'sqlite',
-      database: join(__dirname, '..', 'data', 'Superbo.sqlite'),
+      database:
+        process.env.DATABASE_PATH ||
+        join(__dirname, '..', 'data', 'Superbo.sqlite'),
       entities: [User, Venue, EventSuggestion, Upvote],
       synchronize: true,
     }),
