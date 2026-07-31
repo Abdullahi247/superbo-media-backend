@@ -5,18 +5,41 @@ import { join } from 'path';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 
+function resolveCorsOrigin(): boolean | string[] {
+  const fromEnv = (process.env.FRONTEND_URL || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // Explicit allow-all for demos / when FRONTEND_URL=* or CORS_ORIGIN=*
+  if (
+    process.env.CORS_ORIGIN === '*' ||
+    fromEnv.includes('*')
+  ) {
+    return true;
+  }
+
+  const origins = [
+    ...new Set([
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      ...fromEnv,
+    ]),
+  ];
+
+  return origins;
+}
+
 async function bootstrap() {
   mkdirSync(join(__dirname, '..', 'data'), { recursive: true });
 
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: [
-      'http://localhost:3000',
-      'http://127.0.0.1:3000',
-      process.env.FRONTEND_URL,
-    ].filter(Boolean) as string[],
+    origin: resolveCorsOrigin(),
     credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.setGlobalPrefix('api');
